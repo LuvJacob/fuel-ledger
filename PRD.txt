@@ -1,0 +1,180 @@
+PRODUCT REQUIREMENTS DOCUMENT (PRD)
+Project: Airport Fuel Daily Reporting App
+1. Overview
+
+The goal of this application is to automate daily fuel reporting for multiple airport locations.
+Currently, fuel data is tracked manually in Excel sheets with many formulas and calculations. The new system will replace manual spreadsheet entry with an application that:
+
+Accepts daily fuel inputs
+Automatically calculates all fuel metrics
+Stores the data in a structured table
+Displays charts and summaries
+Exports the results to Excel
+
+The application will calculate all formulas in Python, not Excel, and Excel will only be used as an export/reporting format.
+
+2. Users
+
+Users are operations or fuel tracking staff who:
+
+Enter daily fuel usage and delivery
+Track fuel balances
+Monitor fuel costs and gains/losses
+Monitor tank ullage and fuel days remaining
+
+The interface must be simple and require minimal training.
+
+3. Data Model
+3.1 Session Constants (per location/session)
+
+These are entered once per session:
+
+Field	Description
+Location	Airport/location name
+MVI Total Fuel Taxes/fees	Constant tax per gallon
+Number of Tanks	Number of storage tanks
+Purchasing Total Fuel Taxes/fees	Constant purchasing taxes
+Tank Size	Size of each tank in gallons
+Start Date	First date of reporting
+Starting Beginning Fuel Balance	Beginning fuel balance on start date
+Current Fuel Cost	Market value cost per gallon
+3.2 Daily Inputs (per day)
+
+User enters each day:
+
+Field
+Date
+Usage (Gallons)
+Delivery (Gallons)
+Daily Variance
+Selling Price Per Gallon (Before Taxes & Fees)
+Purchasing Price Base
+4. Calculated Fields
+
+These are calculated automatically by the system.
+
+4.1 Beginning Fuel Balance
+First row = Starting Beginning Fuel Balance
+Each next row = Previous row Ending Fuel Balance
+4.2 Purchasing Price Per Gallon
+Purchasing Price Per Gallon = Purchasing Price Base + 0.0115
+4.3 Ending Fuel Balance
+Ending Fuel Balance = Beginning Fuel Balance + Delivery - Usage + Daily Variance
+4.4 Usage 10-Day Moving Average
+Average of previous usage values
+Excludes current day
+Uses up to last 10 days
+If fewer than 10 days exist, average available previous days
+4.5 Cost of Fuel on Hand
+Cost of Fuel on Hand = Ending Fuel Balance * Current Fuel Cost
+4.6 Average Days of Fuel on Hand
+Average Days of Fuel on Hand = Ending Fuel Balance / Usage 10-Day Moving Average
+
+Round to whole number.
+
+4.7 Fuel Revenue at Daily Selling Price
+Fuel Revenue = Ending Fuel Balance * (Selling Price Per Gallon + MVI Total Fuel Taxes/fees)
+4.8 Cost of Fuel per Gallon
+Cost of Fuel per Gallon = Cost of Fuel on Hand / Ending Fuel Balance
+4.9 Daily Gain / Loss per Gallon
+Daily Gain/Loss per Gallon = (Fuel Revenue - Cost of Fuel on Hand) / Ending Fuel Balance
+4.10 Total Tank Ullage
+Total Tank Ullage = (Number of Tanks * Tank Size) - Ending Fuel Balance
+4.11 90% Tank Ullage
+90% Tank Ullage = (Number of Tanks * Tank Size * 0.9) - Ending Fuel Balance
+4.12 Month to Date Variance
+Rolling sum of Daily Variance
+Resets when month changes
+5. Application Features
+5.1 Start Session
+
+User enters:
+
+Location
+Constants
+Start date
+Starting fuel balance
+Current fuel cost
+
+This initializes a new reporting session.
+
+5.2 Add Daily Entry
+
+User enters:
+
+Usage
+Delivery
+Daily Variance
+Selling Price
+Purchasing Price Base
+
+System automatically:
+
+Calculates all fields
+Adds new row
+Updates balances
+Updates rolling averages
+Updates month-to-date variance
+5.3 Undo Last Entry
+
+Removes last row and recalculates balances.
+
+5.4 Clear Session
+
+Clears all data and restarts session.
+
+5.5 Data Table View
+
+Display full table with all calculated columns.
+
+5.6 Charts
+
+Charts should include:
+
+Ending Fuel Balance over time
+Usage over time
+Delivery over time
+Month to Date Variance
+Average Days of Fuel on Hand
+5.7 Export to Excel
+
+Export the full dataset to an Excel file with:
+
+One sheet per location
+Formatted table
+Column headers
+Numeric formatting
+6. Technology Stack
+
+The application should be built using:
+
+Python
+Streamlit (UI)
+pandas (data handling)
+numpy (calculations)
+plotly (charts)
+openpyxl or xlsxwriter (Excel export)
+7. Project Structure
+
+The project should be organized like this:
+
+Fuel_App_Cursor_v1/
+    app.py
+    calculations.py
+    models.py
+    export_excel.py
+    config.py
+    data/
+    exports/
+8. Main Workflow
+Start Session
+      ↓
+Add Daily Entry
+      ↓
+Calculate Metrics
+      ↓
+Store in DataFrame
+      ↓
+Display Table + Charts
+      ↓
+Export to Excel
